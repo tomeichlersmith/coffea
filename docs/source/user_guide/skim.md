@@ -33,3 +33,6 @@ slim = events[ak.num(dimuons)>0]
 for f in ["L1","HLT"]:
     slim = ak.without_field(slim, f)
 ```
+
+Initial skim took a long time with all the write operations, with an iterative executor it took almost 10hr,
+but the data size was significantly reduced: from a sample size of ~80GB to one less than 9GB.

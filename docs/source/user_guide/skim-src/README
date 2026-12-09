@@ -1,0 +1,8 @@
+# Author README
+
+This skimming example is done on the same sample that
+was used for the getting started example (../../getting_started/eg).
+The JSON file retreived for that example can be copied here
+and re-used as the input sample here.
+
+    cp ../../getting_started/eg/input-sample.json .
