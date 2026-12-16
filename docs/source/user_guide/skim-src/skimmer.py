@@ -1,4 +1,5 @@
 from pathlib import Path
+import hashlib
 import awkward as ak
 import hist
 import uproot
@@ -64,10 +65,14 @@ class Skimmer(processor.ProcessorABC):
         dimuons = dimuons[dimuons.lead.charge != dimuons.trail.charge]
         h_nospairs.fill(ak.num(dimuons))
 
-        # TODO:
-        #  - dataset and filename contain '/' and ':' so probably just hash them?
-        fid = "skim_{dataset}_{filename}_{entrystart}_{entrystop}.root".format(
-            **events.metadata
+        # use hash to erase the special characters but
+        # keep unique ID for a specific file
+        m = hashlib.md5()
+        m.update(events.metadata["dataset"].encode("utf8"))
+        m.update(events.metadata["filename"].encode("utf8"))
+        fid = "skim_{fid}_{entrystart}_{entrystop}.root".format(
+            **events.metadata,
+            fid = m.hexdigest()
         )
         # uproot.recreate creates necessary directories if needed
         with uproot.recreate(self.intermediate_dir / fid) as fout:
