@@ -5,46 +5,7 @@ import hist
 import uproot
 
 from coffea import processor
-
-
-def is_root_compat(a):
-    """is input array a flat or 1-d jagged?"""
-    t = ak.type(a)
-    if isinstance(t, ak.types.ArrayType):
-        if isinstance(t.content, ak.types.NumpyType):
-            return True
-        if isinstance(t.content, ak.types.ListType) and isinstance(t.content.content, ak.types.NumpyType):
-            return True
-    return False
-
-
-def uproot_writeable(events, *, drop = []):
-    """restrict columns of input array to columns that uproot can write compactly
-
-    Parameters
-    ----------
-    events: ak.Array
-        as the name implies, we assume this is event-level array, but
-        technically this can work with any array of Records
-    drop: list[str]
-        list of field names to drop no matter if they are writeable or not
-    """
-    out = {}
-    for field in events.fields:
-        if field in drop:
-            continue
-        if events[field].fields:
-            out[field] = ak.zip(
-                    {
-                        n : ak.without_parameters(events[field][n])
-                        for n in events[field].fields
-                        if is_root_compat(events[field][n])
-                    }
-            )
-        else:
-            out[field] = ak.to_packed(ak.without_parameters(events[field]))
-    return out
-
+from coffea.nanoevents import NanoAODSchema
 
 
 class Skimmer(processor.ProcessorABC):
@@ -65,6 +26,12 @@ class Skimmer(processor.ProcessorABC):
         dimuons = dimuons[dimuons.lead.charge != dimuons.trail.charge]
         h_nospairs.fill(ak.num(dimuons))
 
+        # slim events array by selecting out only certain events
+        # and dropping certain columns
+        slim = events[ak.num(dimuons)>0]
+        for drop in ["GenPart", "Jet", "HLT", "L1", "CorrT1METJet", "LHEPart"]:
+            slim = ak.without_field(slim, drop)
+
         # use hash to erase the special characters but
         # keep unique ID for a specific file
         m = hashlib.md5()
@@ -74,12 +41,10 @@ class Skimmer(processor.ProcessorABC):
             **events.metadata,
             fid = m.hexdigest()
         )
-        # uproot.recreate creates necessary directories if needed
+        # uproot.recreate creates necessary filesystem directories if needed
         with uproot.recreate(self.intermediate_dir / fid) as fout:
-            fout["Events"] = uproot_writeable(
-                events[ak.num(dimuons)>0],
-                drop = ["GenPart", "Jet", "HLT", "LHEPdgWeight", "L1", "CorrT1METJet", "LHEPart"]
-            )
+            # in coffea 2026.7.0 and later
+            fout["Events"] = NanoAODSchema.uproot_writeable(slim)
 
         return {
             dataset: {
