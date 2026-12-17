@@ -13,6 +13,18 @@ class Skimmer(processor.ProcessorABC):
         self.intermediate_dir = Path(intermediate_dir)
 
     def process(self, events):
+        # use hash to erase the special characters but
+        # keep unique ID for a specific file
+        m = hashlib.md5()
+        m.update(events.metadata["dataset"].encode("utf8"))
+        m.update(events.metadata["filename"].encode("utf8"))
+        fid = "skim_{fid}_{entrystart}_{entrystop}.root".format(
+            **events.metadata,
+            fid = m.hexdigest()
+        )
+        if (self.intermediate_dir / fid).is_file():
+            return {}
+
         dataset = events.metadata["dataset"]
 
         h_nmuons = hist.Hist.new.Integer(0, 10, name="nmuons", label="N Muons").Double()

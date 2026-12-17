@@ -36,3 +36,6 @@ for f in ["L1","HLT"]:
 
 Initial skim took a long time with all the write operations, with an iterative executor it took almost 10hr,
 but the data size was significantly reduced: from a sample size of ~80GB to one less than 9GB.
+
+- Analysis on the skimmed fileset (but not re-partitioned/merged) took less than 2min.
+- Analysis on the skimmed and re-partitioned fileset took less than 40s
